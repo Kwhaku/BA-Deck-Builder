@@ -520,6 +520,19 @@ input[type=text]:focus{border-color:var(--blue)}
 .hbrow b{color:#e9f1fa}
 .hbrow i{color:var(--dim);font-style:normal;font-size:10px}
 .hbrow i.wrap{max-width:56%;white-space:normal;line-height:1.45}
+/* 掉人顺序块（面板窄，整行宽排版） */
+.sqbox{margin:8px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#10161e}
+.sqh{background:#16202b;padding:5px 9px;font-weight:800;font-size:11.5px;color:#9fc6e8}
+.sqseq{padding:7px 9px 4px;font-size:12px;color:#dfe8f3;line-height:1.6}
+.sqtip{padding:0 9px 6px;font-size:10px;color:var(--dim)}
+.sqrow{display:flex;gap:8px;padding:6px 9px;border-top:1px solid #18202a;align-items:flex-start}
+.sqp{flex:0 0 62px;font-size:11.5px;font-weight:800;color:var(--orange);line-height:1.3}
+.sqp i{display:block;font-style:normal;font-weight:400;font-size:10px;color:var(--dim)}
+.sqws{flex:1 1 auto;min-width:0}
+.sqw1{font-size:11px;color:#c8d4e2;line-height:1.45;word-break:break-word}
+.sqw1+.sqw1{margin-top:3px;padding-top:3px;border-top:1px dashed #1d2734}
+.sqn{margin-left:5px;color:#ffb066;font-size:10.5px}
+.sqtag{flex:0 0 auto;font-size:10px;color:#e0a23c;border:1px solid #3a2f1e;border-radius:4px;padding:0 4px;line-height:16px}
 
 .statrow i.spdsub{display:block;font-style:normal;font-size:9px;color:var(--dim);margin-top:-2px}
 
@@ -1098,7 +1111,7 @@ var TOTAL_PTS = 10000;
 var LS_OK = true;
 try { localStorage.setItem("__t","1"); localStorage.removeItem("__t"); } catch(e) { LS_OK = false; }
 var INV_CAT = {};
-var state = {lang: (window.LANG || (window.__LANG__ || 'zh')), transDetail: false, transHidden: false, transPin: null, hidden: false,  view:"list", decks:[], deck:null, selSpec:null, nation:null, pickerCat:null, detailUid:null, selUid:null, focusSpec:null, pinned:null, expand:false, cmpOpen:false, detail:false, detW:0 };
+var state = {lang: (window.LANG || (window.__LANG__ || 'zh')), transDetail: false, transHidden: false, transPin: null, hidden: false, sq: false,  view:"list", decks:[], deck:null, selSpec:null, nation:null, pickerCat:null, detailUid:null, selUid:null, focusSpec:null, pinned:null, expand:false, cmpOpen:false, detail:false, detW:0 };
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
@@ -2943,12 +2956,6 @@ function hiddenPanel(uid){
   }
   if (u.st) add('隐蔽', (1/u.st).toFixed(3).replace(/\.?0+$/, ''), '乘算值 ' + u.st);
   if (u.sz) add(u.fp ? '队形占地' : '尺寸（长×宽×高）', u.sz + ' m', u.fp ? 'Units.Length/Width/Height × 2（步兵/侦察为队形占位，非车体尺寸）' : 'Units.Length/Width/Height × 2（1 数据单位 = 2 米）');
-  // 班组死亡顺序：DeathPriority 降序（数字越大越先死），同档随机
-  if (u.sq && u.sq.length) {
-    var ord = u.sq.map(function(m){ return m[0]; }).join(' \u2192 ');
-    var det = u.sq.map(function(m){ return m[0] + '\u00b7' + (m[1] || m[2] || '?'); }).join('  ');
-    add('班组死亡顺序', ord, '\u6570\u5b57\u8d8a\u5927\u8d8a\u5148\u6b7b\uff0c\u540c\u6863\u968f\u673a\uff084 \u4e2a\u73ed\u7ec4 8 \u6b21\u9635\u4ea1\uff09\uff5c' + det);
-  }
   if (u.ts && u.ts.length) add('炮塔转速', u.ts.map(function(v){return v >= 999 ? '瞬转' : v + '°/s';}).join(' / '), 'Turrets.HorizontalRotationSpeed（主炮塔' + (u.ts.length > 1 ? '，本机有 ' + u.ts.length + ' 种' : '') + '）');
   // 冷却修正：游戏界面上那个时钟是运行时倒计时（同一单位会给出 0:31 / 0:31 / 2:52 等不同值），
   // 解包里没有基础时长，只有这两个修正值，所以只放在隐藏栏，不对外显示
@@ -3087,6 +3094,47 @@ function hiddenPanel(uid){
     }).join('') + '</div>';
 }
 
+/* 掉人顺序：DeathPriority 降序（数字越大越先死），同档随机
+   2026-11-30：从「隐」面板拆出来，单独挂在这个「人」按钮下（补人顺序另见速查器）。
+   面板很窄，不能用 hbrow 三列，改成整行宽的块：序列一行、每档一行、同档多组合各自换行。 */
+function sqPanel(uid){
+  var u = unitById(uid);
+  if (!u || !u.sq || !u.sq.length) {
+    return '<div class="sqbox"><div class="sqh">掉人顺序</div>' +
+           '<div class="sqtip">该单位没有班组数据（非步兵/侦察）</div></div>';
+  }
+  var ms = u.sq.slice().sort(function(a, b){ return b[0] - a[0]; });   // 优先级降序 = 掉人顺序
+  var tiers = [];
+  ms.forEach(function(m){
+    var t = tiers[tiers.length - 1];
+    if (!t || t.p !== m[0]) { t = {p: m[0], items: []}; tiers.push(t); }
+    var key = (m[1] || '') + '|' + (m[2] || '');
+    var hit = null;
+    t.items.forEach(function(it){ if (it.key === key) hit = it; });
+    if (hit) hit.n++;
+    else t.items.push({key: key, w1: m[1], w2: m[2], n: 1});
+  });
+  var ordTxt = tiers.map(function(t){
+    return '<b style="color:' + (typeof PRI_COLOR !== 'undefined' && PRI_COLOR[t.p] ? PRI_COLOR[t.p] : '#ff8a34') + '">P' + t.p + '</b> ×' +
+      t.items.reduce(function(s, it){ return s + it.n; }, 0);
+  }).join(' <span style="color:var(--dim)">→</span> ');
+  var html = '<div class="sqbox"><div class="sqh">掉人顺序</div>' +
+    '<div class="sqseq">' + ordTxt + '</div>' +
+    '<div class="sqtip">数字越大越先死；同一档内随机</div>';
+  tiers.forEach(function(t){
+    var total = t.items.reduce(function(s, it){ return s + it.n; }, 0);
+    var body = t.items.map(function(it){
+      var w = it.w1 || '';
+      if (it.w1 && it.w2) w += ' + ' + it.w2; else if (!it.w1) w = it.w2 || '?';
+      return '<div class="sqw1">' + esc(w) + (it.n > 1 ? '<span class="sqn">×' + it.n + '</span>' : '') + '</div>';
+    }).join('');
+    html += '<div class="sqrow"><div class="sqp">P' + t.p + '<i>×' + total + '</i></div>' +
+            '<div class="sqws">' + body + '</div>' +
+            (t.items.length > 1 ? '<div class="sqtag">随机</div>' : '') + '</div>';
+  });
+  return html + '</div>';
+}
+
 function unitPanel(uid, editable, isPin){
   var base = unitById(uid); if(!base) return '';
   var duid = dispUid(uid);
@@ -3105,6 +3153,7 @@ function unitPanel(uid, editable, isPin){
       (e?TR('　数量 ','  Qty ')+e.count+'/'+av:'')+'</div>'+
     statRow(u, st)+
     (state.hidden ? hiddenPanel(uid) : '')+
+    (state.sq ? sqPanel(uid) : '')+
     (function(){
       var wl = activeWeapons(uid, u === base ? null : u);
       if(!wl.length) return '';
@@ -3125,6 +3174,7 @@ function tabsHtml(){
     '<button class="tab'+(on?' on':'')+'" onclick="event.stopPropagation();togglePin()" title="固定对比">⇄</button>'+
     '<button class="tab'+(state.detail?' on':'')+'" onclick="event.stopPropagation();toggleDetail()" title="详细信息">▤</button>'+
 '<button class="tab'+(state.hidden?' on':'')+'" onclick="event.stopPropagation();toggleHidden()" title="隐藏数值">隐</button>'+
+    '<button class="tab'+(state.sq?' on':'')+'" onclick="event.stopPropagation();toggleSq()" title="掉人顺序">人</button>'+
     '</div>';
 }
 /* ---------- 第三个按钮：武器 + 弹种详情 ---------- */
@@ -3236,6 +3286,7 @@ function detailWeapons(wl){
 }function pickWeapon(k){ state.detW = k; rerenderPanel(); }
 function toggleDetail(){ state.detail = !state.detail; rerenderPanel(); }
 function toggleHidden(){ state.hidden = !state.hidden; rerenderPanel(); }
+function toggleSq(){ state.sq = !state.sq; rerenderPanel(); }
 /* 详情面板有两份：编辑页的 #side 和军械库的 .ovSide。
    原来这三个函数只刷新 #side，军械库里点页签/▤/隐 都是没反应的
    （refreshDetail 在 state.selUid 为空时还会直接 return）。 */
@@ -3336,6 +3387,7 @@ function selectUnit(uid){
        '<button class="tab'+(state.expand?' on':'')+'" onclick="toggleInfo()" title="详细信息">i</button>'+
        '<button class="tab'+(state.detail?' on':'')+'" onclick="toggleDetail()" title="武器弹种详情">▤</button>'+
 '<button class="tab'+(state.hidden?' on':'')+'" onclick="toggleHidden()" title="隐藏数值">隐</button>'+
+       '<button class="tab'+(state.sq?' on':'')+'" onclick="toggleSq()" title="掉人顺序">人</button>'+
        '<button class="btn ghost" onclick="closeSheet()">关闭</button></div>'+
        (duoOn() ? '<div style="display:flex;flex-direction:column;gap:10px">'+
           unitPanel(state.pinned, false, true)+sidePair(uid, true, false)+'</div>'
@@ -3720,6 +3772,7 @@ function ovToggle(kind){
     try { toast(OV.pinned ? "已固定，点另一个单位开始对比" : "已取消固定"); } catch(e){}
   } else if (kind === "detail") { state.detail = !state.detail; }
   else if (kind === "hidden") { state.hidden = !state.hidden; }
+  else if (kind === "sq") { state.sq = !state.sq; }
   ovRender();
 }
 function ovClearFilters(){ OV.nation = "all"; OV.specs = []; ovRender(); }
@@ -3845,6 +3898,7 @@ function ovRender(){
         '<button class="tab'+(OV.pinned===OV.sel?' on':'')+'" onclick="event.stopPropagation();ovToggle(\'pin\')" title="固定对比">⇄</button>'+
         '<button class="tab'+(state.detail?' on':'')+'" onclick="event.stopPropagation();ovToggle(\'detail\')" title="武器弹种详情">▤</button>'+
         '<button class="tab'+(state.hidden?' on':'')+'" onclick="event.stopPropagation();ovToggle(\'hidden\')" title="隐藏数值">隐</button>'+
+        '<button class="tab'+(state.sq?' on':'')+'" onclick="event.stopPropagation();ovToggle(\'sq\')" title="掉人顺序">人</button>'+
         '</div>';
       var pinHtml = '';
       var cur = unitPanel(OV.sel, true, false) || side;
@@ -4030,7 +4084,7 @@ function ovSortBy(){}
 <footer class="siteFoot">
   <div>本工具由bilibili:Paserly使用DSH生成，仅供参考</div>
   <div>仅用于游戏组卡和学习交流</div>
-  <div class="meta">游戏版本 v1.2.2 · 工具 v17.167 · 2026-11-25</div>
+  <div class="meta">游戏版本 v1.2.2 · 工具 v17.169 · 2026-11-30</div>
 </footer>
 
 
