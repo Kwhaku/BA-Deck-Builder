@@ -5,8 +5,8 @@
 An offline, single-file deck builder for *Broken Arrow*. Open the HTML and it works — no server, no install. The UI has a **one-click 中文 / EN switch** (top-right).
 
 - 游戏版本 / Game: **v1.2.2**
-- 工具版本 / Tool: **v17.134**
-- 更新 / Updated: 2026-11-22
+- 工具版本 / Tool: **v17.169**
+- 更新 / Updated: 2026-11-30
 
 > 本工具由 bilibili:Paserly 使用 DSH 生成，仅供参考
 > 仅用于游戏组卡和学习交流
@@ -30,6 +30,7 @@ An offline, single-file deck builder for *Broken Arrow*. Open the HTML and it wo
 | 详情面板默认展开全部字段，含齐射时长 / 齐射轮数 | Detail panel opens everything by default, including salvo duration |
 | 编制载具：独立卡片、数量可调、默认展开 | Transports: separate card, adjustable count, expanded by default |
 | 隐藏数值：原始值、来源字段、换算过程 | Raw values: original value, source field, conversion |
+| 掉人顺序面板（面板上方「人」按钮）：优先级序列 + 每档武器，同优先级标「随机」 | Squad death-order panel (「人」button): priority sequence + per-tier weapons, ties marked random |
 | 卡组管理：搜索、改名、复制、导出 .dek / JSON、删除、导入 | Deck management: search, rename, duplicate, export .dek / JSON, delete, import |
 | 中英一键切换、手机适配 | One-click language switch, mobile layout |
 
@@ -38,7 +39,13 @@ An offline, single-file deck builder for *Broken Arrow*. Open the HTML and it wo
 **在线版 / Live demo**：<https://kwhaku.github.io/BA-Deck-Builder/> — 打开即用，不用下载
 Open in your browser, nothing to download.
 
-**下载 / Download**：[断箭组卡器_BA_v1.2.2.html](https://github.com/Kwhaku/BA-Deck-Builder/raw/main/断箭组卡器_BA_v1.2.2.html)（约 24 MB / ~24 MB）
+**下载 / Download**：[断箭组卡器_BA_v1.2.2.html](https://github.com/Kwhaku/BA-Deck-Builder/raw/main/断箭组卡器_BA_v1.2.2.html)
+
+**班组速查器（掉人 / 补人顺序）/ Squad order lookup**：<https://kwhaku.github.io/BA-Squad-Order/>
+独立仓库 / Standalone repo：<https://github.com/Kwhaku/BA-Squad-Order>
+198 个步兵 / 侦察班组：掉人顺序（优先级降序 + 同档随机）、补人顺序（优先级升序 + 同档索引升序）
+198 infantry / recon squads: death order (priority desc + random tie) and revive order (priority asc + index asc within a priority)
+（约 24 MB / ~24 MB）
 
 1. 下载 `断箭组卡器_BA_v1.2.2.html` / Download `断箭组卡器_BA_v1.2.2.html`
 2. 双击用浏览器打开（Chrome / Edge / 手机浏览器）/ Open it in any browser（也可直接访问上面的在线版）
